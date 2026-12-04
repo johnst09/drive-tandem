@@ -7,7 +7,7 @@ Owner-operator recruiting sites and tools for Tandem.
 | Path | What it is | Deployed to |
 |------|------------|-------------|
 | `site/` | Static driver apply site (plain HTML, no build step) | Cloudflare Workers (static assets), `drive.tandemtms.com` |
-| `app/` | Reserved for the onboarding app (React, later) | Not yet |
+| `app/` | Owner-operator onboarding app (React). Phase 1 database migration in `app/supabase/migrations/` | `onboard.tandemtms.com` (not yet) |
 
 ### `site/`
 
