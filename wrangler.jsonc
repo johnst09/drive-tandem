@@ -1,0 +1,13 @@
+// Cloudflare Workers static-assets config for the driver apply site.
+// No build step: `npx wrangler deploy` uploads ./site as-is.
+// site/_redirects is honored by Workers static assets.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "drive-tandem",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
