@@ -1,0 +1,910 @@
+/* Copied verbatim from tandem-tms web/app/styles/tokens.css (the Tandem design tokens). Keep in sync; do not fork. */
+/* =============================================================================
+ * TandemTMS — Design Tokens (Tailwind v4 @theme)
+ * Operations Console · Swiss / Dieter Rams · dark-default + light override
+ *
+ * THIS FILE *IMPLEMENTS* docs/DESIGN_SYSTEM.md §2–4 and docs/design/
+ * _DESIGN_CONSTRAINTS.md #3. It is the reconciled token system — it does NOT
+ * invent a competing palette. Token NAMES follow DESIGN_SYSTEM (--color-bg /
+ * surface / surface-raised / border / fg / fg-muted / fg-subtle / accent /
+ * status-*), NOT the design-tokens skill's generic --color-bg-primary set.
+ *
+ * COLOUR = ATTENTION (doctrine amended 2026-07-09, owner call — refines "status is
+ * the only meaningful color"): hue marks what needs operator ATTENTION — the status
+ * axes AND attention-worthy flags/details (missed cut-off, check-call, hazmat…, via
+ * lib/status/flagSeverity) — while identity/classifier chrome (order type, IDs)
+ * stays desaturated. Chrome is desaturated; attention hue reads instantly
+ * (DESIGN_SYSTEM §1–2). Components consume SEMANTIC tokens only — no raw hex,
+ * no ad-hoc spacing (§5, §10).
+ *
+ * ⚠ INTERIM RESOLVER — FUTURE DIRECTION (tokens-as-data, ADR candidate).
+ *   The hex→bucket mapping below is the INTERIM resolver for today's DB, which
+ *   stores raw hex (and NULL for state_machine_rules). The agreed long-term
+ *   model inverts this: DB columns store a SEMANTIC TOKEN NAME (e.g. 'status-warn'),
+ *   and a new admin-editable `design_tokens` table (token → hex, per theme)
+ *   resolves them — THIS @theme file is the SEED for that table. Under that model
+ *   the resolver collapses to "read the token the DB emits" (no hue guessing) and
+ *   the NULL-color problem vanishes (seed all 47 statuses with token names).
+ *   That is a SCHEMA + ADR change (Admin/F17), not this docs pass. See TASKS.md.
+ *
+ * GROUNDED IN THE LIVE DB (fczpacqncaemneollnjt, verified):
+ *   - task_types.ui_color .......... 6 hues (populated)
+ *   - workflow_condition_definitions.display_color . 6 hues (populated)
+ *   - state_machine_rules.ui_color . NULL on all 47 rows  ← status colors are
+ *       NOT backend-driven today; the curated map below owns status→token until
+ *       the column is backfilled. See "DB → TOKEN MAPPING MODULE" at the bottom.
+ *
+ * INVENTED (flagged for sign-off): the desaturated-slate chrome neutrals are NOT
+ * in the DB. Everything in the status palette is anchored to real DB values or
+ * their dark-theme lifts. Fonts: Inter everywhere (the Phase 1.5 all-Inter preview, walk note #10;
+ * JetBrains Mono was the mono face before it).
+ *
+ * ⚠ THEME FORMALIZED 2026-07-01 ("Hybrid" — BaseWeb chrome + our Swiss status). This SUPERSEDES several
+ *   2026-06-20 redesign calls below:
+ *   - Chrome is now BaseWeb's gray ramp (dark) / white canvas (light), NOT the cool slate. (The slate
+ *     raw-scale tokens remain for provenance dots + any lingering refs.)
+ *   - ACCENT is now a chromatic BLUE (#276ef1 light / #5e8bdb dark) for the primary action + focus ring —
+ *     reverses TOK-3's neutral accent. Status is still the only OTHER colour.
+ *   - Board rows are TWO-LINE (sub-detail stacks under primary) — reverses ROW-1's single-line/inline-right.
+ *   - Light inputs are borderless-filled (fill = surface-sunken); dark keeps the border. Tables drop the
+ *     outer frame + zebra (hairline dividers remain). See the component rules after the theme blocks.
+ *
+ * ⚠ REDESIGN 2026-06-20 (see REDESIGN_DECISION.md). Legible-first, dense-capable. Still in force EXCEPT
+ *   where the 2026-07-01 formalization above overrides (accent, chrome, row layout):
+ *   - TOK-4/ROW-3: status is the only status-colour but RESTRAINED — small muted pill,
+ *     no 3px left-border double-encoding; danger may escalate (two-tier).
+ *   - TOK-5 (amended WS-2R-B 2026-06-20): provenance is a small LETTERED colour-dot —
+ *     'A' agent (violet) / 'S' system (neutral chrome); human renders nothing. The LETTER
+ *     carries the never-colour-only redundancy, so the dot stays colourblind-safe without
+ *     needing shapes. (Supersedes the colour-only/agent-only/no-shape reading; see
+ *     REDESIGN_DECISION.md TOK-5 amendment.)
+ * ========================================================================== */
+
+@import "tailwindcss";
+
+/* -----------------------------------------------------------------------------
+ * RAW SCALE TOKENS — the source values. Never referenced directly in
+ * components; semantic tokens below map onto these (DESIGN_SYSTEM §2).
+ * -------------------------------------------------------------------------- */
+@theme {
+  /* Neutral gray — true-neutral (no blue cast), low-glare (the console chrome) - */
+  --color-slate-950: #141414; /* app bg (darkest)            */
+  --color-slate-900: #181818;
+  --color-slate-850: #1f1f1f; /* surface (panels, columns)  */
+  --color-slate-800: #262626; /* surface-raised (drawers)   */
+  --color-slate-750: #2a2a2a;
+  --color-slate-700: #2e2e2e; /* border (hairline)          */
+  --color-slate-600: #3f3f3f;
+  --color-slate-500: #555555;
+  --color-slate-400: #707070; /* fg-subtle                  */
+  --color-slate-300: #a0a0a0; /* fg-muted                   */
+  --color-slate-200: #c7c7c7;
+  --color-slate-100: #ededed; /* fg (primary text)          */
+  --color-slate-050: #f5f5f5;
+
+  /* Light-theme neutral ramp (warm-cool white → ink) ----------------------- */
+  --color-paper-000: #ffffff;
+  --color-paper-050: #f4f6f9; /* light bg — a touch cooler/deeper so white surfaces + inputs separate */
+  --color-paper-100: #e6eaf0; /* light surface-sunken (inputs) — deepened for a clearer well on the page */
+  --color-paper-200: #c9d0da; /* light border — firmer hairline so input/field edges read */
+  --color-paper-700: #5a6472; /* light fg-muted             */
+  --color-paper-800: #3a4150;
+  --color-paper-900: #1a1f28; /* light fg                   */
+
+  /* Accent — interactive (focus ring, primary action). NEUTRAL (redesign TOK-3).
+     No chromatic accent: status is the only colour, so "interactive" reads as a
+     high-contrast NEUTRAL and never competes with status. Retires the old blue
+     accent, which in dark theme collided exactly with status-info (#60a5fa). --- */
+  --color-accent-d:    #e6eaf0; /* dark: near-white interactive (focus/primary) */
+  --color-accent-d-fg: #0e1116; /* text on dark accent (e.g. primary button)    */
+  --color-accent-l:    #1a1f28; /* light: ink interactive                       */
+  --color-accent-l-fg: #ffffff; /* text on light accent                         */
+
+  /* STATUS HUES — anchored to live DB values (and their dark-theme lifts).
+     Solids = foreground/text; *-tint pastels = light-theme fills (the DB's own
+     pastels); dark fills are alpha-mixed from the solid at render. ---------- */
+  /* ok  — DB #059669 (task_types Schedule appt) */
+  --color-ok-solid-d: #34d399; /* dark fg (emerald-400 lift)  */
+  --color-ok-solid-l: #059669; /* light fg (DB value)         */
+  --color-ok-tint-l:  #d1fae5; /* light fill                  */
+  /* info — DB #d4e2fc (task_types uploads), #b1f4e7 (reefer cond.) */
+  --color-info-solid-d: #60a5fa;
+  --color-info-solid-l: #2563eb;
+  --color-info-tint-l:  #d4e2fc; /* DB value                   */
+  /* warn — DB #f59e0b solid, #fde68a / #fbe2d6 tints */
+  --color-warn-solid-d: #fbbf24;
+  --color-warn-solid-l: #b45309; /* darkened for 4.5:1 text on light */
+  --color-warn-tint-l:  #fde68a; /* DB value                   */
+  /* danger — DB #fadbd7 (notify-delay, LFD/cut-off/demurrage conditions) */
+  --color-danger-solid-d: #f87171;
+  --color-danger-solid-l: #dc2626;
+  --color-danger-tint-l:  #fadbd7; /* DB value                 */
+  /* neutral — DB #eeeeee (default) and #e5e7eb */
+  --color-neutral-solid-d: #9ba4b4;
+  --color-neutral-solid-l: #6b7280;
+  --color-neutral-tint-l:  #eeeeee; /* DB default              */
+  /* Light neutral PILL fill (WS-2R-F). The #eeeeee tint above is the DB anchor, but as a chip fill it
+     collides with the white board surface (#ffffff) — the neutral pill vanishes. This slightly deeper
+     cool gray reads as a quiet pill on white while staying the calmest status. Dark is unchanged. */
+  --color-neutral-chip-l:  #e2e6ec;
+
+  /* Light-theme status INK — darkened text for chips/rows so text-on-pastel
+     meets ≥4.5:1 (§6). The solids above fail as TEXT on white/tint (3.3–4.2:1)
+     and are reserved for icons/borders/large (≥3:1). Verified contrast in the
+     mapping-module footer. (Dark theme reuses the solids as ink — they pass.) */
+  --color-ok-ink-l:      #065f46; /* 6.8:1 on tint, 7.7:1 on white */
+  --color-info-ink-l:    #1e40af; /* 6.7 / 8.7 */
+  --color-warn-ink-l:    #92400e; /* 5.7 / 7.1 */
+  --color-danger-ink-l:  #991b1b; /* 6.4 / 8.3 */
+  /* Next Action chip (owner 2026-10-30): warn ink ON the secondary button fill — #92400e read as danger beside #991b1b;
+     this amber sits at hue 33° (danger 0°) and holds 5.2:1 on #f0f0f0 / 4.5:1 on the #e2e2e2 hover. */
+  --color-warn-act-l:    #985300;
+  --color-neutral-ink-l: #374151; /* 8.9 / 10.3 */
+
+  /* Restrained-pill ink — DARK (redesign ROW-3, D6). The muted status pill is the DEFAULT row
+     treatment: a small low-alpha fill (the *-bg above) with a SOFT, lightened text tone (calmer than
+     the saturated solid, so the pill reads quiet — status still wins because it is the only colour).
+     These are LIGHTER than the solids → on the dark fill they keep ≥7:1 (verified in the footer).
+     Light theme reuses the darkened *-ink-l (already ≥4.5:1); only dark gets a distinct pill tone. */
+  --color-ok-pill-d:      #6ee0b8;
+  --color-info-pill-d:    #8fbbe6; /* soft steel — also stays clear of the neutral near-white accent */
+  --color-warn-pill-d:    #f3cd72;
+  --color-danger-pill-d:  #f8a3a3;
+  --color-neutral-pill-d: #c3cad6;
+
+  /* Typography (DESIGN_SYSTEM §4) ------------------------------------------ */
+  /* Phase 1.5 · walk note #10 — THE ALL-INTER PREVIEW (owner: "see what it looks like with all Inter").
+     Inter is now actually loaded (index.html) and is the base font (--font-sans feeds Tailwind's
+     preflight, so body text is Inter, not the system stack it silently fell back to). The mono slots —
+     load ids, container #s, clocks, the ⌘K hint — render Inter too, with tabular numerals (the
+     `.font-mono` rule below) so columns of digits still line up. To RETURN to a mono face, restore:
+       --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+     and drop the tabular-nums rule (JetBrains Mono is monospaced by construction). */
+  --font-sans:    "Inter", "Inter var", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", "Inter var", ui-sans-serif, system-ui, sans-serif;
+  --font-body:    "Inter", "Inter var", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:    "Inter", "Inter var", ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale — tight, data-first (12/13/14/16/20/24), §4. Legibility pass (Phase 1): the low tier had
+     drifted a step below the documented ramp (11/12/13), jamming eyebrow+body+primary into an 11–13px
+     band where SIZE carried no hierarchy. Realigned up 1px each to the documented floor so the meaningful
+     jump is row-primary (14) vs sub/eyebrow (12); the 11px floor is retired. ---------------------------- */
+  /* Per-size line heights on the 4px BASELINE GRID (Uber Base method, owner-approved 2026-07-09):
+     size × ~1.45 rounded to the nearest 4 — stacked lines land on a shared rhythm instead of
+     ratio-drift. Weight rule (same source): LABELS = 500 (font-medium), PARAGRAPHS = 400; mono is
+     for isolated numerals/IDs only. */
+  --text-2xs:   11px;  /* micro / eyebrows / sub-lines (owner call 2026-07-14: back to 11 — denser) */
+  --text-2xs--line-height: 15px;
+  --text-xs:    12px;  /* dense-table body default (owner call 2026-07-14: back to 12 — the table
+                          body, status chips + type/appt cells now match the 12px primary data) */
+  --text-xs--line-height: 18px;
+  --text-sm:    14px;  /* row-primary / anchors / default body (was 13) */
+  --text-sm--line-height: 20px;
+  --text-base:  14px;  /* comfortable body (== sm; the 14px tier) */
+  --text-base--line-height: 20px;
+  --text-md:    16px;  /* section headers                 */
+  --text-md--line-height: 24px;
+  --text-lg:    20px;  /* board titles                    */
+  --text-lg--line-height: 28px;
+  --text-xl:    24px;  /* display                         */
+  --text-xl--line-height: 36px;
+  --leading-tight:  1.2;
+  --leading-snug:   1.35;
+  --leading-normal: 1.5;
+  --tracking-tight: -0.01em;
+  --tracking-wide:  0.04em;  /* all-caps labels, chips     */
+  --weight-normal:   400;
+  --weight-medium:   500;
+  --weight-semibold: 600;
+  --weight-bold:     700;
+
+  /* Spacing — 4px base, tightened (Swiss/Rams; §5 dense rhythm) ------------- */
+  --space-0:  0;
+  --space-px: 1px;
+  --space-1:  2px;
+  --space-2:  4px;
+  --space-3:  6px;
+  --space-4:  8px;
+  --space-5:  12px;
+  --space-6:  16px;
+  --space-7:  20px;
+  --space-8:  24px;
+  --space-9:  32px;
+  --space-10: 40px;
+  --space-12: 64px;
+
+  /* Density — row heights for the SINGLE-LINE board primitive (redesign ROW-1/4).
+     Default leans comfortable/airy (legible-first); compact is opt-in. -------- */
+  --row-h-comfortable: 56px;  /* DEFAULT — two-line, sub-detail stacked under primary */
+  --row-h-compact:     44px;  /* opt-in dense mode                                    */
+  --control-h-dense:   32px;  /* min hit target, dense (§6) */
+  --control-h-primary: 40px;  /* primary actions (§6)       */
+
+  /* Radius — restrained (decoration is a bug). LADDER (Uber Base-derived nesting rule, owner-approved
+     2026-07-09): a FLOATING/parent surface is rounder than what nests inside it — popovers/menus/
+     modals = lg (8) · chips + controls = md (4) · micro = sm (2). Console-calibrated: Base's card-12/
+     sheet-16 tiers are deliberately NOT adopted (too soft for the instrument feel). ------------------ */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-full: 9999px;
+
+  /* Elevation — minimal; the drawer is the main raised surface ------------- */
+  --shadow-drawer: -8px 0 24px -8px rgb(0 0 0 / 0.45);
+  --shadow-popover: 0 4px 16px -4px rgb(0 0 0 / 0.40);
+  --shadow-focus:   0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-accent);
+
+  /* Motion — subtle, fast, ≤150ms (§6); reduced-motion handled in base CSS - */
+  --duration-instant: 50ms;
+  --duration-fast:    120ms;
+  --duration-normal:  150ms;   /* hard ceiling for board motion */
+  --easing-default: cubic-bezier(0.4, 0, 0.2, 1);
+  --easing-out:     cubic-bezier(0, 0, 0.2, 1);
+
+  /* Breakpoints — DESKTOP-DENSE (no mobile; §9 defers it). Overrides the
+     skill's 375/768 mobile defaults per _DESIGN_CONSTRAINTS #1. ------------ */
+  --breakpoint-lg:  1024px;  /* small desktop floor          */
+  --breakpoint-xl:  1280px;  /* standard dispatch laptop     */
+  --breakpoint-2xl: 1536px;  /* wide desktop                 */
+  --breakpoint-3xl: 1920px;  /* ultrawide / multi-monitor    */
+}
+
+/* -----------------------------------------------------------------------------
+ * SEMANTIC TOKENS — what components consume. DARK IS THE DEFAULT (§4).
+ * Runtime-themeable: defined here, overridden under [data-theme="light"].
+ * Named with a `--c-*` prefix so @theme inline can expose them as Tailwind
+ * color utilities (bg-bg, text-fg, bg-surface, …) without self-reference.
+ * -------------------------------------------------------------------------- */
+:root {
+  /* Chrome neutrals — BaseWeb dark gray ramp (Hybrid theme, formalized 2026-07-01; supersedes the
+     cool-slate chrome). Status (below) stays our tuned Swiss palette — Hybrid = BaseWeb chrome + Swiss status. */
+  --c-bg:             #161616; /* gray50Dark  */
+  /* #232323 (darkened from #292929, 2026-07-17): the elevated card/panel/modal surface. Material
+     dark-theme guidance wants elevated surfaces dark enough that white text clears ~15.8:1 (so
+     dimmed tones stay ≥ AA 4.5); #292929 gave only 14.55 and pushed fg-subtle LABELS to 4.33 (under
+     AA). #232323 → white 15.7 (meets Material) + labels 4.67 (clears AA). Darkened in lockstep with
+     the input well (--c-btn-secondary #404040) so the well-vs-surface POP ratio is unchanged. */
+  --c-surface:        #232323;
+  --c-surface-raised: #383838; /* gray200Dark */
+  --c-surface-sunken: #101010; /* wells (below the canvas); zebra base */
+  --c-surface-card:   var(--c-surface); /* a card that must read off the canvas in BOTH themes (Command modules) */
+  /* Form-input fill (dark-drift review, owner calls 2026-07-17: BOTH themes are borderless-filled
+     — the 2026-07-01 "dark keeps the border" choice is REVERSED — and the well now MATCHES the
+     secondary-button grey, mirroring light where inputs and secondary chips share #f0f0f0. The
+     first pass's #1f1f1f read too low-contrast (owner, execution modal). Visible on every form
+     host: canvas #161616 · cards/modals #292929 (CenteredModal moved off the raised surface) ·
+     drawers bg-bg; the accent border still returns on focus. Light stays the lighter-than-sunken
+     grey (owner call 2026-07-14). */
+  --c-input-fill:     var(--c-btn-secondary);
+  /* Dividers must read on BOTH the canvas AND the raised surface (drawers/cards are bg-surface-raised
+     #383838) — the old #383838 border was invisible there (owner: "dividers are the same colour as the
+     background; you can't see the spine"). Lifted a measured step above the raised surface. */
+  --c-border:         #4a4a4a;
+  --c-border-strong:  #5c5c5c;
+  /* Softer than the divider hairline — for large section-card OUTLINES, which read at lower contrast
+     than a thin spine, so they can sit quieter without disappearing. */
+  --c-border-subtle:  #3a3a3a;
+  --c-fg:             #dedede;
+  --c-fg-muted:       #ababab;
+  --c-fg-subtle:      #8c8c8c;
+
+  /* Board row hover (WS-2R-F). Dark lifts to the raised surface (as before). Light has no elevation
+     headroom (surface == surface-raised == white), so it overrides this to a SUNKEN tint instead —
+     keeping hover feedback in both themes. */
+  --c-row-hover:      var(--c-surface-raised);
+
+  /* Accent — BaseWeb blue (Hybrid). Supersedes the neutral-accent TOK-3 decision: the accent is now a
+     chromatic blue for the primary action / focus ring; status stays the only OTHER colour. */
+  --c-accent:    #5e8bdb; /* blue600Dark */
+  --c-accent-fg: #0e1116;
+
+  /* BUTTON HIERARCHY (formalized 2026-07-17, dark-drift review — owner call: four tiers).
+     PRIMARY (the one main action per surface) — NEUTRAL-contrast fill, not the blue accent
+     (owner call 2026-07-15: "blue → black in light mode"). Reuses the pre-Hybrid neutral pair:
+     near-white on dark, ink on light. The blue accent stays for focus/links/selection.
+     SECONDARY (standard action buttons) — the grey CHIP fill, borderless in both themes. This is
+     the tier dark never had: components improvised near-black wells (input identity) or bare
+     outlines; light's input-fill rule quietly gave them the right grey. Now token-owned.
+     TERTIARY (low-emphasis actions: cancels, dismiss) — outline: border-border, transparent fill,
+     hover lifts to surface-raised. QUIET (icon/inline affordances) — no chrome until hover
+     (bg-row-hover). Tertiary/quiet consume existing tokens; see ui/atoms/buttonStyles.ts. */
+  --c-btn-primary:    var(--color-accent-d);    /* near-white interactive */
+  --c-btn-primary-fg: var(--color-accent-d-fg);
+  /* #404040 — the grey chip that ALSO backs the input wells (--c-input-fill references this;
+     fields + secondary buttons stay matched, e.g. the execution modal's field + Arrive-now button).
+     Darkened in lockstep with --c-surface (#232323): the well-vs-surface pop RATIO (~1.51:1) is
+     unchanged, but the darker well gives the light placeholder (fg-muted #ababab) the room to clear
+     AA — placeholder-on-well 4.18 → 4.52 (≥4.5). Filled values (fg) stay 7.7:1. (Owner call
+     2026-07-17: darken globally + nudge the well so placeholders meet the threshold.) */
+  --c-btn-secondary:       #404040;
+  --c-btn-secondary-hover: #4d4d4d;
+  --c-btn-secondary-fg:    var(--c-fg);
+
+  /* Status — solids (text/icon) + low-alpha fills for row/chip tints (§3).
+     Dark fills are the solid hue mixed into the surface at low alpha.
+     ⚠ REDESIGN ROW-3: the DEFAULT row treatment is a small MUTED pill (calm
+     pastel), with NO 3px status left-border (the old double-encoding is removed).
+     Status still reads instantly because it is the only colour. Genuine alarms
+     may escalate (danger keeps the saturated solid) — two-tier, finalised at
+     feature time. The *-bg fills below remain the pill backgrounds. */
+  --c-status-ok:        var(--color-ok-solid-d);
+  --c-status-ok-ink:    var(--color-ok-solid-d);   /* dark: solid passes as text */
+  --c-status-ok-bg:     color-mix(in oklab, var(--color-ok-solid-d) 16%, transparent);
+  --c-status-info:      var(--color-info-solid-d);
+  --c-status-info-ink:  var(--color-info-solid-d);
+  --c-status-info-bg:   color-mix(in oklab, var(--color-info-solid-d) 16%, transparent);
+  --c-status-warn:      var(--color-warn-solid-d);
+  --c-status-warn-ink:  var(--color-warn-solid-d);
+  --c-status-warn-act:  var(--color-warn-solid-d);
+  --c-status-warn-bg:   color-mix(in oklab, var(--color-warn-solid-d) 18%, transparent);
+  --c-status-danger:    var(--color-danger-solid-d);
+  --c-status-danger-ink: var(--color-danger-solid-d);
+  --c-status-danger-bg: color-mix(in oklab, var(--color-danger-solid-d) 18%, transparent);
+  --c-status-neutral:   var(--color-neutral-solid-d);
+  --c-status-neutral-ink: var(--color-neutral-solid-d);
+  --c-status-neutral-bg: color-mix(in oklab, var(--color-neutral-solid-d) 14%, transparent);
+
+  /* Restrained pill text (ROW-3) — dark uses the soft lightened tones; the chip applies these. */
+  --c-status-ok-pill:      var(--color-ok-pill-d);
+  --c-status-info-pill:    var(--color-info-pill-d);
+  --c-status-warn-pill:    var(--color-warn-pill-d);
+  --c-status-danger-pill:  var(--color-danger-pill-d);
+  --c-status-neutral-pill: var(--color-neutral-pill-d);
+
+  /* Phase 1.5 #198 (owner 2026-10-19): a MUTED hue per segment / trip TYPE — a scan aid, never a status; the
+     colour-=-attention doctrine's one classifier exception (DESIGN_SYSTEM §3). Fill = the solid at 16%, ink = the soft tone. */
+  --c-type-delivery-bg:  color-mix(in oklab, #7c8cf0 16%, transparent);
+  --c-type-delivery-ink: #aab4f5;
+  --c-type-pickup-bg:  color-mix(in oklab, #3fb985 16%, transparent);
+  --c-type-pickup-ink: #86d8b4;
+  --c-type-crosstown-bg:  color-mix(in oklab, #a27cf0 16%, transparent);
+  --c-type-crosstown-ink: #c4acf5;
+  --c-type-prepull-bg:  color-mix(in oklab, #d19a3f 16%, transparent);
+  --c-type-prepull-ink: #e6c184;
+  --c-type-empty-bg:  color-mix(in oklab, #3fb1b9 16%, transparent);
+  --c-type-empty-ink: #88d6db;
+  --c-type-chassis-bg:  color-mix(in oklab, #8a97ad 16%, transparent);
+  --c-type-chassis-ink: #b6c0cf;
+  --c-type-stop-bg:  color-mix(in oklab, #d9789a 16%, transparent);
+  --c-type-stop-ink: #ecacc1;
+  --c-type-yard-bg:  color-mix(in oklab, #9fae3f 16%, transparent);
+  --c-type-yard-ink: #c7d184;
+
+  /* Agent-native (§8) — provenance/approval/autonomy accents. Distinct from
+     status hue so they never compete with operational status color.
+     ⚠ REDESIGN TOK-5 (amended WS-2R-B): provenance is a small LETTERED colour-dot —
+     'A' agent (violet) / 'S' system (neutral chrome); human renders nothing ambient.
+     The LETTER carries never-colour-only redundancy (so no shapes needed and system
+     can keep a quiet neutral dot). The most-recent-change detail (actor/field/source/
+     confidence/when) escalates on hover/focus + in the drawer. */
+  --c-prov-human:  var(--color-slate-300); /* neutral — no dot (baseline actor)      */
+  --c-prov-system: var(--color-slate-300); /* neutral chrome — the 'S' dot           */
+  --c-prov-agent:  #a78bfa;                /* violet — the 'A' dot                    */
+  --c-approval-proposed: var(--color-warn-solid-d);
+  --c-approval-overridden: var(--color-danger-solid-d);
+  /* modal/drawer backdrop — a DARK scrim in both themes (conventional; owner call 2026-07-17,
+     reverting the brief light-scrim experiment). The modal stands out by ELEVATION, not by an
+     inverted scrim: dark-mode modals are the LIGHTER surface (bg-surface #292929) above a darkened
+     background. The scrim just dims + de-emphasises what's behind. */
+  --c-overlay: rgb(10 10 10 / 0.6);
+  /* Presence avatar-stack lift (WS-2R-F). Dark keeps the firm shadow (invisible on dark surfaces);
+     light softens it so small white avatars don't carry a harsh black halo. */
+  --shadow-avatar-stack: 0 1px 2px rgb(0 0 0 / 0.45);
+
+  color-scheme: dark;
+}
+
+/* LIGHT THEME — override SEMANTIC tokens only; raw scale + utilities unchanged
+   (DESIGN_SYSTEM §2). For daytime / printing. The DB pastels become the fills. */
+[data-theme="light"] {
+  /* Chrome — BaseWeb light gray ramp with a WHITE canvas (Hybrid, formalized). Status stays Swiss (below). */
+  --c-bg:             #ffffff; /* white canvas — cards read via borders + the gray input wells */
+  --c-surface:        #ffffff;
+  --c-surface-raised: #ffffff;
+  --c-surface-sunken: #e8e8e8; /* gray100 — wells / zebra / backgroundTertiary */
+  --c-surface-card:   #f6f6f6; /* gray50 — the canvas stays white; a card is a tint off it, as dark's #232323 is */
+  --c-input-fill:     #f0f0f0; /* filled inputs — a lighter grey than the sunken wells */
+  --c-border:         #dddddd; /* gray200 */
+  --c-border-strong:  #c6c6c6; /* gray300 */
+  --c-border-subtle:  #ececec; /* softer than the hairline — for section-card outlines */
+  --c-fg:             #000000; /* primaryA */
+  --c-fg-muted:       #4b4b4b; /* gray800 */
+  --c-fg-subtle:      #5e5e5e; /* gray700 — contentTertiary */
+
+  /* Light has no elevation headroom (raised == surface == white), so row hover sinks to a tint —
+     a LIGHT one (owner call 2026-07-14), a step above the #e8e8e8 wells so hover reads softly. */
+  --c-row-hover:      #f2f2f2;
+
+  --c-accent:    #276ef1;   /* BaseWeb blue600 (Hybrid) */
+  --c-accent-fg: #ffffff;
+
+  /* Primary ACTION buttons — ink fill in light (owner call 2026-07-15). */
+  --c-btn-primary:    var(--color-accent-l);
+  --c-btn-primary-fg: var(--color-accent-l-fg);
+  /* Secondary — the same grey chip light already had via the input-fill rule (now token-owned). */
+  --c-btn-secondary:       #f0f0f0;
+  --c-btn-secondary-hover: #e2e2e2;
+  --c-btn-secondary-fg:    var(--c-fg);
+
+  --c-status-ok:        var(--color-ok-solid-l);
+  --c-status-ok-ink:    var(--color-ok-ink-l);     /* light: darkened for text */
+  --c-status-ok-bg:     var(--color-ok-tint-l);
+  --c-status-info:      var(--color-info-solid-l);
+  --c-status-info-ink:  var(--color-info-ink-l);
+  --c-status-info-bg:   var(--color-info-tint-l);
+  --c-status-warn:      var(--color-warn-solid-l);
+  --c-status-warn-ink:  var(--color-warn-ink-l);
+  --c-status-warn-act:  var(--color-warn-act-l);
+  --c-status-warn-bg:   var(--color-warn-tint-l);
+  --c-status-danger:    var(--color-danger-solid-l);
+  --c-status-danger-ink: var(--color-danger-ink-l);
+  --c-status-danger-bg: var(--color-danger-tint-l);
+  --c-status-neutral:   var(--color-neutral-solid-l);
+  --c-status-neutral-ink: var(--color-neutral-ink-l);
+  --c-status-neutral-bg: var(--color-neutral-chip-l); /* WS-2R-F: reads on white (not the #eeeeee tint) */
+
+  /* Restrained pill text (ROW-3) — light reuses the darkened, contrast-verified *-ink-l. */
+  --c-status-ok-pill:      var(--color-ok-ink-l);
+  --c-status-info-pill:    var(--color-info-ink-l);
+  --c-status-warn-pill:    var(--color-warn-ink-l);
+  --c-status-danger-pill:  var(--color-danger-ink-l);
+  --c-status-neutral-pill: var(--color-neutral-ink-l);
+
+  /* #198 type hues — light: pastel fill + darkened ink (≥4.5:1) */
+  --c-type-delivery-bg:  #e3e6fb;
+  --c-type-delivery-ink: #3b47a8;
+  --c-type-pickup-bg:  #d6f3e6;
+  --c-type-pickup-ink: #1f6b4c;
+  --c-type-crosstown-bg:  #ece3fb;
+  --c-type-crosstown-ink: #5a3aa8;
+  --c-type-prepull-bg:  #f6e8cc;
+  --c-type-prepull-ink: #7a5313;
+  --c-type-empty-bg:  #d3f0f2;
+  --c-type-empty-ink: #1a6d73;
+  --c-type-chassis-bg:  #e4e8ef;
+  --c-type-chassis-ink: #4a5568;
+  --c-type-stop-bg:  #f8e1ea;
+  --c-type-stop-ink: #8c3a5a;
+  --c-type-yard-bg:  #edf0cf;
+  --c-type-yard-ink: #5c6616;
+
+  --c-prov-human:  var(--color-paper-700);
+  --c-prov-system: var(--color-paper-700); /* neutral — no competing colour dot */
+  --c-prov-agent:  #7c3aed;                /* violet — the only provenance dot   */
+  --c-approval-proposed: var(--color-warn-solid-l);
+  --c-approval-overridden: var(--color-danger-solid-l);
+  --c-overlay: rgb(26 31 40 / 0.40);
+  --shadow-avatar-stack: 0 1px 2px rgb(0 0 0 / 0.16); /* softer halo on white (WS-2R-F) */
+
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------------------
+ * Component-level treatments for the theme (formalized from the Hybrid experiment, 2026-07-01):
+ *  • Form inputs are borderless-filled in LIGHT (fill = surface-sunken / backgroundTertiary); the accent
+ *    border returns on focus. DARK keeps the component border — near-black wells need it to read.
+ *  • Data tables (BoardTable + MasterDataList, marked [data-table-frame]) drop the outer frame AND the
+ *    zebra/alternating fill; the hairline row dividers carry the structure (both themes).
+ *  • Board cells stack the sub-detail UNDER the primary (two-line rows); right-aligned numerics stay inline.
+ *    (Supersedes the ROW-1 single-line/inline-right decision.)
+ * -------------------------------------------------------------------------- */
+/* Filled form controls draw from the input-fill token rather than the sunken well token — and are
+   BORDERLESS-FILLED IN BOTH THEMES (dark-drift review, owner call 2026-07-17: the resting border
+   drops everywhere; the accent border returns on focus. Reverses the 2026-07-01 "dark keeps the
+   border"; also fixes system-preference light, which the old [data-theme="light"]-only rules
+   never matched). `:not([class*=":bg-surface-sunken"])` excludes VARIANT usages (hover:/focus:/
+   data-[…]:bg-surface-sunken) — those buttons only want the fill on the interaction, not
+   permanently (fixes the columns-menu reorder arrows + ~14 other hover buttons that were getting
+   a stuck background). The base `bg-surface-sunken` utility has no colon before it, so it still
+   matches. */
+/* `.input-frame` opts a NON-form-element field frame into the same treatment — react-aria fields
+   (DateTimeField's Group, the calendar's TimeField) render divs, so the element-tag union above
+   never matches them and they kept the darker sunken well in light (owner report 2026-07-16). */
+:is(input, textarea, button, select, .input-frame)[class*="bg-surface-sunken"]:not([class*="sunken/"]):not([class*=":bg-surface-sunken"]) {
+  background-color: var(--c-input-fill);
+  border-color: transparent;
+}
+:is(input, textarea, button, select)[class*="bg-surface-sunken"]:not([class*="sunken/"]):not([class*=":bg-surface-sunken"]):focus,
+.input-frame[class*="bg-surface-sunken"]:not([class*="sunken/"]):not([class*=":bg-surface-sunken"]):focus-within {
+  border-color: var(--c-accent);
+}
+[data-table-frame] {
+  border-color: transparent;
+}
+.board-cell:not(.justify-end) {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+}
+/* Column-mode children are NOT width-constrained by the container (flex cross-axis), so a long mono
+   value laid out at content width and PAINTED past the cell into its neighbour (owner report:
+   reference bleeding into TYPE). Cap them so `truncate` engages again. */
+.board-cell:not(.justify-end) > * {
+  max-width: 100%;
+}
+/* …except a peek trigger (PEEK_TRIGGER): its 4px fill inset (-mx-1 px-1) makes it 8px WIDER than the content-sized cell
+   it sits in, so the 100% cap above clipped every status chip by 8px ("Avail…" in a wide column; owner 2026-11-14).
+   It gets the width its own class asks for, which this rule's specificity was overriding. */
+.board-cell:not(.justify-end) > .peek-trigger {
+  max-width: calc(100% + 0.5rem);
+}
+/* Phase 1.5 #94 (owner: rows bleeding into each other): a board sub-line never WRAPS. The virtual list places
+   every row on a fixed slot (DENSITY_ROW_HEIGHT), so a sub-line that wrapped to a second line ("Chicago WRT"
+   under a load number in a narrow column) grew the row past its slot and painted into the row beneath. One
+   line, truncated — like the primary text. */
+[data-table-frame] .board-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The PHONE board card (docs/design/mobile-boards): every card line is ONE line, so a cell's primary + sub-line sit
+   side by side (value, then the muted sub) instead of the table's stacked pair, and nothing wraps. The card's fixed
+   height depends on it. Higher specificity than the stacked rule above. */
+[data-board-card] .board-cell:not(.justify-end) {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+/* The combined clock (Earliest / Deadline, lib/board/columns KindClock): the table stacks the date over its kind
+   sub-line; the card reads label-first on one line, like before. */
+[data-board-card] .kind-clock {
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+[data-board-card] .kind-clock > [data-kind-clock-label] {
+  text-align: left;
+}
+[data-board-card] .board-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Global "show sub-lines" toggle (owner call 2026-07-14): when off, hide every board sub-line (office/
+   customer/truck/facility/status-warning) so rows collapse to a single dense line. The row height
+   shrinks to match in BoardTable (SINGLE_LINE_ROW_HEIGHT). */
+[data-table-frame][data-subs="off"] .board-sub {
+  display: none;
+}
+
+/* System-preference light, unless the user explicitly chose a theme.
+   (Dark is our default, so light is the only system override we honor.) */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"]) {
+    /* Mirror [data-theme="light"] — BaseWeb chrome, white canvas, blue accent (Hybrid, formalized). */
+    --c-bg: #ffffff;
+    --c-surface: #ffffff;
+    --c-surface-raised: #ffffff;
+    --c-surface-sunken: #e8e8e8;
+    --c-surface-card: #f6f6f6;
+    --c-input-fill: #f0f0f0;
+    --c-border: #dddddd;
+    --c-border-strong: #c6c6c6;
+    --c-border-subtle: #ececec;
+    --c-fg: #000000;
+    --c-fg-muted: #4b4b4b;
+    --c-fg-subtle: #5e5e5e;
+    --c-row-hover: #f2f2f2;
+    --shadow-avatar-stack: 0 1px 2px rgb(0 0 0 / 0.16);
+    --c-accent: #276ef1;
+    --c-accent-fg: #ffffff;
+    --c-btn-primary: var(--color-accent-l);
+    --c-btn-primary-fg: var(--color-accent-l-fg);
+    --c-btn-secondary: #f0f0f0;
+    --c-btn-secondary-hover: #e2e2e2;
+    --c-btn-secondary-fg: var(--c-fg);
+    --c-status-ok: var(--color-ok-solid-l);
+    --c-status-ok-ink: var(--color-ok-ink-l);
+    --c-status-ok-bg: var(--color-ok-tint-l);
+    --c-status-info: var(--color-info-solid-l);
+    --c-status-info-ink: var(--color-info-ink-l);
+    --c-status-info-bg: var(--color-info-tint-l);
+    --c-status-warn: var(--color-warn-solid-l);
+    --c-status-warn-ink: var(--color-warn-ink-l);
+    --c-status-warn-act: var(--color-warn-act-l);
+    --c-status-warn-bg: var(--color-warn-tint-l);
+    --c-status-danger: var(--color-danger-solid-l);
+    --c-status-danger-ink: var(--color-danger-ink-l);
+    --c-status-danger-bg: var(--color-danger-tint-l);
+    --c-status-neutral: var(--color-neutral-solid-l);
+    --c-status-neutral-ink: var(--color-neutral-ink-l);
+    --c-status-neutral-bg: var(--color-neutral-chip-l);
+    --c-status-ok-pill: var(--color-ok-ink-l);
+    --c-status-info-pill: var(--color-info-ink-l);
+    --c-status-warn-pill: var(--color-warn-ink-l);
+    --c-status-danger-pill: var(--color-danger-ink-l);
+    --c-status-neutral-pill: var(--color-neutral-ink-l);
+
+    /* #198 type hues — light: pastel fill + darkened ink (≥4.5:1) */
+    --c-type-delivery-bg:  #e3e6fb;
+    --c-type-delivery-ink: #3b47a8;
+    --c-type-pickup-bg:  #d6f3e6;
+    --c-type-pickup-ink: #1f6b4c;
+    --c-type-crosstown-bg:  #ece3fb;
+    --c-type-crosstown-ink: #5a3aa8;
+    --c-type-prepull-bg:  #f6e8cc;
+    --c-type-prepull-ink: #7a5313;
+    --c-type-empty-bg:  #d3f0f2;
+    --c-type-empty-ink: #1a6d73;
+    --c-type-chassis-bg:  #e4e8ef;
+    --c-type-chassis-ink: #4a5568;
+    --c-type-stop-bg:  #f8e1ea;
+    --c-type-stop-ink: #8c3a5a;
+    --c-type-yard-bg:  #edf0cf;
+    --c-type-yard-ink: #5c6616;
+    color-scheme: light;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+ * EXPOSE SEMANTIC TOKENS AS TAILWIND UTILITIES.
+ * `@theme inline` maps the runtime-themeable --c-* vars to Tailwind's
+ * --color-* namespace, yielding utilities that match DESIGN_SYSTEM's examples:
+ *   bg-surface  text-fg  text-fg-muted  border-border  bg-status-warn-bg
+ *   text-status-danger  ring-accent  font-mono  text-sm  rounded-md …
+ * -------------------------------------------------------------------------- */
+@theme inline {
+  --color-bg:             var(--c-bg);
+  --color-surface:        var(--c-surface);
+  --color-surface-raised: var(--c-surface-raised);
+  --color-surface-sunken: var(--c-surface-sunken);
+  --color-surface-card:   var(--c-surface-card);
+  --color-row-hover:      var(--c-row-hover);
+  --color-border:         var(--c-border);
+  --color-border-strong:  var(--c-border-strong);
+  --color-border-subtle:  var(--c-border-subtle);
+  --color-fg:             var(--c-fg);
+  --color-fg-muted:       var(--c-fg-muted);
+  --color-fg-subtle:      var(--c-fg-subtle);
+
+  --color-accent:    var(--c-accent);
+  --color-accent-fg: var(--c-accent-fg);
+
+  /* Button hierarchy (2026-07-17): primary = bg-btn-primary + text-btn-primary-fg;
+     secondary = bg-btn-secondary (+ hover:bg-btn-secondary-hover) + text-btn-secondary-fg;
+     tertiary/quiet compose existing tokens — see ui/atoms/buttonStyles.ts. */
+  --color-btn-primary:    var(--c-btn-primary);
+  --color-btn-primary-fg: var(--c-btn-primary-fg);
+  --color-btn-secondary:       var(--c-btn-secondary);
+  --color-btn-secondary-hover: var(--c-btn-secondary-hover);
+  --color-btn-secondary-fg:    var(--c-btn-secondary-fg);
+
+  /* solid = icons/borders/large (≥3:1); ink = TEXT on surface/tint (≥4.5:1);
+     bg = low-alpha fill. Chips: bg-status-*-bg + text-status-*-ink + a label. */
+  --color-status-ok:         var(--c-status-ok);
+  --color-status-ok-ink:     var(--c-status-ok-ink);
+  --color-status-ok-bg:      var(--c-status-ok-bg);
+  --color-status-info:       var(--c-status-info);
+  --color-status-info-ink:   var(--c-status-info-ink);
+  --color-status-info-bg:    var(--c-status-info-bg);
+  --color-status-warn:       var(--c-status-warn);
+  --color-status-warn-ink:   var(--c-status-warn-ink);
+  --color-status-warn-act:   var(--c-status-warn-act);
+  --color-status-warn-bg:    var(--c-status-warn-bg);
+  --color-status-danger:     var(--c-status-danger);
+  --color-status-danger-ink: var(--c-status-danger-ink);
+  --color-status-danger-bg:  var(--c-status-danger-bg);
+  --color-status-neutral:    var(--c-status-neutral);
+  --color-status-neutral-ink: var(--c-status-neutral-ink);
+  --color-status-neutral-bg: var(--c-status-neutral-bg);
+
+  /* pill = restrained muted status-pill text (ROW-3): text-status-*-pill on bg-status-*-bg. */
+  --color-status-ok-pill:      var(--c-status-ok-pill);
+  --color-status-info-pill:    var(--c-status-info-pill);
+  --color-status-warn-pill:    var(--c-status-warn-pill);
+  --color-status-danger-pill:  var(--c-status-danger-pill);
+  --color-status-neutral-pill: var(--c-status-neutral-pill);
+  /* #198 segment / trip type hues */
+  --color-type-delivery-bg:  var(--c-type-delivery-bg);
+  --color-type-delivery-ink: var(--c-type-delivery-ink);
+  --color-type-pickup-bg:  var(--c-type-pickup-bg);
+  --color-type-pickup-ink: var(--c-type-pickup-ink);
+  --color-type-crosstown-bg:  var(--c-type-crosstown-bg);
+  --color-type-crosstown-ink: var(--c-type-crosstown-ink);
+  --color-type-prepull-bg:  var(--c-type-prepull-bg);
+  --color-type-prepull-ink: var(--c-type-prepull-ink);
+  --color-type-empty-bg:  var(--c-type-empty-bg);
+  --color-type-empty-ink: var(--c-type-empty-ink);
+  --color-type-chassis-bg:  var(--c-type-chassis-bg);
+  --color-type-chassis-ink: var(--c-type-chassis-ink);
+  --color-type-stop-bg:  var(--c-type-stop-bg);
+  --color-type-stop-ink: var(--c-type-stop-ink);
+  --color-type-yard-bg:  var(--c-type-yard-bg);
+  --color-type-yard-ink: var(--c-type-yard-ink);
+  /* WS-33 (owner 2026-10-28): a muted hue per ELD DUTY STATUS — the second classifier exception (DESIGN_SYSTEM §3).
+     Aliases of the type palette (themed already); Off duty stays the neutral chip. Sleeper is violet, never red —
+     red means danger / out of hours here. */
+  --color-duty-driving-bg:  var(--c-type-pickup-bg);
+  --color-duty-driving-ink: var(--c-type-pickup-ink);
+  --color-duty-on-bg:  var(--c-type-prepull-bg);
+  --color-duty-on-ink: var(--c-type-prepull-ink);
+  --color-duty-sleeper-bg:  var(--c-type-crosstown-bg);
+  --color-duty-sleeper-ink: var(--c-type-crosstown-ink);
+  --color-duty-yard-bg:  var(--c-type-empty-bg);
+  --color-duty-yard-ink: var(--c-type-empty-ink);
+  --color-duty-personal-bg:  var(--c-type-stop-bg);
+  --color-duty-personal-ink: var(--c-type-stop-ink);
+  --color-duty-waiting-bg:  var(--c-type-chassis-bg);
+  --color-duty-waiting-ink: var(--c-type-chassis-ink);
+
+  --color-prov-human:  var(--c-prov-human);
+  --color-prov-system: var(--c-prov-system);
+  --color-prov-agent:  var(--c-prov-agent);
+  --color-approval-proposed:   var(--c-approval-proposed);
+  --color-approval-overridden: var(--c-approval-overridden);
+  --color-overlay: var(--c-overlay);
+}
+
+/* -----------------------------------------------------------------------------
+ * BASE — reduced-motion + focus floor (DESIGN_SYSTEM §6). Components add the
+ * rest; these are the non-negotiable a11y defaults.
+ * -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* Row-update tint → static "updated" marker handled in component layer. */
+}
+
+/* Phones (< 768px, = PHONE_QUERY in lib/ui/useMediaQuery): iOS Safari ZOOMS the page whenever a text field under
+   16px takes focus, and stays zoomed after it blurs — the ⌘K palette's autofocused 14px search "broke the width" on
+   an iPhone (owner 2026-11-22). Text entry is 16px there. Deliberately UNLAYERED so it beats Tailwind's
+   @layer-utilities `text-sm` / `text-xs` without !important; tablet and desktop keep the dense sizes. Not
+   `maximum-scale=1` on the viewport meta: Android honours it and would block pinch-zoom (an a11y regression). */
+/* P1 (owner 2026-11-23): the PHONE type ramp — one step up from desktop (11/12/14 → 12/14/16), line heights on the
+   same 4px grid — times --type-scale, which lib/ui/typeScale sets from the iOS Text Size setting (1 – 1.4; 1 off
+   Apple). Only text grows: spacing, padding and tap targets keep their sizes. Unlayered, so it beats @theme's
+   layered :root. Text entry follows it from the 16px floor (iOS focus-zoom, above). */
+@media (max-width: 767.98px) {
+  :root {
+    --text-2xs: calc(12px * var(--type-scale, 1));
+    --text-2xs--line-height: calc(16px * var(--type-scale, 1));
+    --text-xs: calc(14px * var(--type-scale, 1));
+    --text-xs--line-height: calc(20px * var(--type-scale, 1));
+    --text-sm: calc(16px * var(--type-scale, 1));
+    --text-sm--line-height: calc(24px * var(--type-scale, 1));
+    --text-base: calc(16px * var(--type-scale, 1));
+    --text-base--line-height: calc(24px * var(--type-scale, 1));
+    --text-md: calc(18px * var(--type-scale, 1));
+    --text-md--line-height: calc(24px * var(--type-scale, 1));
+    --text-lg: calc(22px * var(--type-scale, 1));
+    --text-lg--line-height: calc(32px * var(--type-scale, 1));
+    --text-xl: calc(26px * var(--type-scale, 1));
+    --text-xl--line-height: calc(36px * var(--type-scale, 1));
+  }
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="hidden"]),
+  textarea,
+  select {
+    font-size: calc(16px * var(--type-scale, 1));
+  }
+}
+
+/* One-shot row-update tint (§7). A single info-tint sweep that fades out; under reduced-motion the
+   rule above neutralises it and the component renders a static "updated" marker instead. */
+@keyframes row-flash {
+  0% { background-color: var(--color-status-info-bg); }
+  100% { background-color: transparent; }
+}
+.animate-row-flash {
+  animation: row-flash 1.2s var(--easing-out, ease-out);
+}
+
+/* Live connection glow (§7). A slow, opacity-only breathe on the connection dot's halo — alive but
+   calm (owner call 2026-07-14: the expanding ping read too busy). No scale, so it glows rather than
+   radars. The reduced-motion rule above freezes it to a soft static halo. */
+@keyframes connection-halo {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.12; }
+}
+.animate-connection-halo {
+  animation: connection-halo 2.8s ease-in-out infinite;
+}
+
+/* =============================================================================
+ * DB → TOKEN MAPPING MODULE (the single auditable resolver — DESIGN_SYSTEM §3)
+ *
+ * This is a SPEC for the one module that resolves backend colors to semantic
+ * tokens at render time. Implement it once (TS) in the client; never hardcode
+ * hex in components; fall back to `neutral` when unmapped.
+ *
+ * resolveStatusToken(input) → one of:
+ *   'ok' | 'info' | 'warn' | 'danger' | 'neutral'
+ *
+ * Resolution order:
+ *   1. FLAGS FIRST. If the condition is a commodity/safety FLAG, render the
+ *      GLYPH treatment in its SEVERITY ink via lib/status/flagSeverity
+ *      (2026-07-09 colour-=-attention amendment — supersedes the flags-neutral
+ *      lock; the stored hex is still ignored until tokens-as-data). Flag set
+ *      (live DB, workflow_condition_definitions): Hazmat, Reefer, Overweight,
+ *      Alcohol, Tanker, Pork. (Finalize the exact partition in F04/F11.)
+ *   2. STATE-MACHINE STATUS. state_machine_rules.ui_color is NULL today, so
+ *      resolve status_value via the CURATED MAP below (token layer owns it
+ *      until the column is backfilled — tracked as carry-forward #6).
+ *   3. DB HEX. For task_types.ui_color / display_color that ARE populated,
+ *      classify by the HEX → BUCKET table below (hue match, real values).
+ *   4. FALLBACK → 'neutral'.
+ *
+ * ── HEX → BUCKET (verified live values) ──────────────────────────────────
+ *   #EEEEEE, #E5E7EB ................................ neutral
+ *   #059669 ......................................... ok
+ *   #D4E2FC, #B1F4E7(non-flag) ...................... info
+ *   #FDE68A, #F59E0B, #FBE2D6 ....................... warn
+ *   #FADBD7 (non-flag conditions: LFD Warning,
+ *           Missed Cut-off, Demurrage Due, notify-delay) ... danger
+ *
+ * ── CURATED status_value → BUCKET (state_machine_rules; starter, for F04) ──
+ *   ok:      Completed, Billing Confirmed, Available, Good to Ingate,
+ *            Ready for Dispatch
+ *   info:    Scheduled, Planned, Dispatched, Offered, In Progress, Arrived,
+ *            At Origin, At Destination, In Transit, In Transit to Destination,
+ *            On Rail, Ingated, Outgated, Pending Arrival
+ *   warn:    Delayed, Delayed at Origin, Delayed at Destination,
+ *            Pending Scheduling, Pending Gate Appt, Gate Appt Requested,
+ *            Pending Info, Pending Terminal Billing, Billing Requested, Hold,
+ *            Demurrage Due
+ *   danger:  Action Required, Failed, Diverted
+ *   neutral: N/A, Pending, Cancelled
+ *
+ * TIME-DERIVED URGENCY (Tracking only): LFD/CUT/appt date cells may escalate
+ *   warn → danger as the clock runs out — computed client-side, rendered via
+ *   the SAME status tokens above (never a new hue). Dispatch keeps this in the
+ *   appt popover; the status chip carries urgency there. (Brief: Key Interactions.)
+ * ========================================================================== */
+
+/* =============================================================================
+ * CONTRAST VERIFICATION (WCAG 2.1 — DESIGN_SYSTEM §6: body ≥4.5:1, UI ≥3:1)
+ * Computed against the actual token values; re-run if any value changes.
+ *
+ * DARK (default, true-neutral gray — TOK-2 amended 2026-06-20) — all PASS:
+ *   fg/surface 14.1 · fg-muted/surface 6.3 · fg-subtle/surface 3.3 (UI ≥3) ·
+ *   accent/surface 13.7 (neutral #e6eaf0 ≈ fg, redesign TOK-3) ·
+ *   status solids on surface ~6–10 (text) ·
+ *   restrained pill ink on its *-bg fill composited over surface (ROW-3): ok 7.4 · info 6.3 ·
+ *   warn 7.1 · danger 6.4 · neutral 7.8 (all ≫4.5) ·
+ *   danger/raised 5.5 · agent/surface 6.1.
+ *   (Hue-neutralised at matched lightness, so every dark ratio holds within rounding.)
+ * LIGHT — all PASS after the *-ink fix:
+ *   fg/surface 16.5 · fg-muted/surface 6.0 · fg-subtle/surface 4.9 (now body-grade;
+ *     deepened from #8a94a3 so all-caps field labels/titles read on the pale page) ·
+ *   accent/surface ~16 (neutral #1a1f28 ≈ fg, redesign TOK-3) ·
+ *   status INK on pastel fill 5.7–8.9 / on white 7.1–10.3 (the restrained pill reuses *-ink-l, so
+ *   the pill inherits these same verified ratios in light).
+ *   NOTE: the light SOLIDS (#059669, etc.) fail as body text on tint/white
+ *   (3.3–4.2) — that is WHY *-ink exists. Components MUST use text-status-*-ink
+ *   for status TEXT; solids are for icons/borders/large only (≥3:1).
+ * ========================================================================== */
+
+/* ==========================================================================
+ * Keyboard ("TV remote") navigation focus ring
+ * Arrow-key spatial navigation moves focus programmatically, which does NOT trigger
+ * :focus-visible — so while in keyboard-nav mode (set by AppShell on Arrow/Tab keydown, cleared on
+ * pointerdown) we show an explicit accent ring on the focused element so it's always clear where
+ * focus is. The board grid is excluded (it renders its own row/cell cursor).
+ * ========================================================================== */
+html[data-kbdnav] :is(a, button, [role="tab"], [role="menuitem"], [role="option"], [tabindex]):not([role="grid"]):focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+ * Theme-swap transition guard (DESIGN_REVIEW hot-flip)
+ * On a LIVE theme toggle the CSS-var utilities re-resolve instantly, but any element with a colour
+ * transition (transition-colors — the segmented controls) animates from the old theme's colour to
+ * the new one, flashing intermediate/unstyled values. The theme store sets [data-theme-changing] on
+ * <html> around the swap and clears it next frame; while set, no element transitions.
+ * ========================================================================== */
+[data-theme-changing] * {
+  transition: none !important;
+}
+
+/* Phase 1.5 · walk note #10: the mono slots render Inter, so give them tabular numerals — digits keep a
+   fixed advance and columns of ids / clocks / weights still align. Harmless if a true mono face returns. */
+@layer base {
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}

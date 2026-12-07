@@ -1,6 +1,6 @@
-import { DOCS_BUCKET } from './config'
-import { supabase, must } from './supabase'
-import type { Document } from './types'
+import { DOCS_BUCKET } from '@/lib/config'
+import { supabase, must } from '@/lib/supabase'
+import type { Document } from '@/lib/types'
 
 async function sha256(file: File): Promise<string | null> {
   try {
