@@ -1,0 +1,11 @@
+// Cloudflare Workers static-assets config for the onboarding staff app (onboard.tandemtms.com).
+// Root directory: app/. Build: `npm ci && npm run build`. Deploy: `npx wrangler deploy`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "onboard-tandem",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
