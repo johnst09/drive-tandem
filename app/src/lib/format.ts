@@ -1,4 +1,4 @@
-import type { RequirementStatus } from './types'
+import type { RequirementStatus } from '@/lib/types'
 
 export const STATUS_LABEL: Record<RequirementStatus, string> = {
   not_started: 'Not started',

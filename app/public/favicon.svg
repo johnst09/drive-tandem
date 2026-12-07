@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 141 63">
+  <!-- Tandem emblem favicon. SVG favicons honor the internal stylesheet, so the mark flips
+       with the BROWSER's color scheme (the app theme can't reach browser chrome). -->
+  <style>
+    polygon { fill: #231f20; }
+    @media (prefers-color-scheme: dark) { polygon { fill: #ffffff; } }
+  </style>
+  <polygon points=".86 62.5 9.67 47 84.17 47 74.48 62.5 .86 62.5"/>
+  <polygon points=".86 .5 91.92 .5 109.36 31.5 91.92 62.5 74.48 62.5 91.92 31.5 83.31 16 9.67 16 .86 .5"/>
+  <polygon points="105.48 .5 122.92 .5 140.36 31.5 122.92 62.5 105.48 62.5 122.92 31.5 105.48 .5"/>
+</svg>

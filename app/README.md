@@ -3,8 +3,28 @@
 Staff tracker that takes an owner-operator from qualified lead to onboarded, on the OO_Recruiting Supabase
 project. Scope: https://claude.ai/artifact/Q1BsbPySqeCcCJLELDazWF
 
-Vite + React + TypeScript, talking straight to Supabase (no server). Row-level security in the database decides
-what each role can see and do; the app only hides what the database would refuse anyway.
+Built on the same stack and layout as the main Tandem app (tandem-tms `web/`), so features can move into it later:
+Vite + React + TypeScript, TanStack Router (file routes) and TanStack Query, TanStack Table, React Aria components,
+Tailwind v4 with Tandem's design tokens, Zustand for the auth session, Phosphor icons and Sonner toasts. It talks
+straight to Supabase (no server). Row-level security in the database decides what each role can see and do; the
+app only hides what the database would refuse anyway.
+
+### Layout (mirrors tandem-tms `web/app`)
+
+```
+src/
+  routes/     TanStack Router file routes (route tree generated to src/routeTree.gen.ts, not committed)
+  features/   cases, leads, queue, staff
+  lib/        supabase client, auth store and guard, query client, staff and rules queries, types, formatting
+  ui/         AppShell, DataTable, atoms (buttonStyles, Tabs, StatusChip, SegmentedControl), forms, brand
+  styles/     tokens.css (copied verbatim from tandem-tms; keep in sync)
+```
+
+Copied from tandem-tms and meant to stay in sync: `styles/tokens.css`, `ui/atoms/buttonStyles.ts`,
+`ui/atoms/Tabs.tsx`, `ui/brand/TandemMark.tsx`. Differences to settle when moving into Tandem: writes here go
+straight to RLS-guarded tables (Tandem routes writes through `invoke_action`), sign-in is an email link on
+OO_Recruiting (Tandem uses email and password on Tandem_Base), and forms use plain controlled state rather than
+React Hook Form and Zod.
 
 ## Screens
 
@@ -42,8 +62,8 @@ Supabase settings (Authentication, URL configuration): Site URL `https://onboard
 ```sh
 cd app
 npm install
-npm run dev        # http://localhost:5173
-npm run build      # type-check and build to dist/
+npm run dev        # http://127.0.0.1:5173
+npm run build      # generate routes, type-check and build to dist/
 ```
 
 `src/lib/config.ts` holds the project URL and publishable key (public by design; never put a service role key
