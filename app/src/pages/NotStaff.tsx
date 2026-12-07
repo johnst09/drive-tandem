@@ -1,12 +1,13 @@
 import { useSession } from '../lib/session'
 import { supabase } from '../lib/supabase'
+import { TandemMark } from '../components/TandemMark'
 
 export default function NotStaff() {
   const { session } = useSession()
   return (
     <div className="login">
       <div className="card login-card">
-        <div className="brand big"><span className="logo" aria-hidden>✓</span> Onboarding</div>
+        <TandemMark className="logo big-logo" />
         <p>
           You are signed in as <b>{session?.user.email}</b>, but this login has no staff access yet.
         </p>

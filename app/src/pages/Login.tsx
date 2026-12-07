@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { TandemMark } from '../components/TandemMark'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -23,14 +24,15 @@ export default function Login() {
   return (
     <div className="login">
       <div className="card login-card">
-        <div className="brand big"><span className="logo" aria-hidden>✓</span> Onboarding</div>
-        <p className="muted">Owner-operator onboarding for Tandem staff.</p>
+        <TandemMark className="logo big-logo" />
+        <h1>Sign in</h1>
+        <p className="muted">Tandem Onboarding</p>
         {sent ? (
           <p>Check <b>{email}</b> for a sign-in link. You can close this tab once you open it.</p>
         ) : (
           <form onSubmit={submit} className="stack">
             <label>
-              Work email
+              Email
               <input type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
             <button className="primary" disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>

@@ -8,6 +8,7 @@ import Leads from './pages/Leads'
 import CaseDetail from './pages/CaseDetail'
 import Queue from './pages/Queue'
 import StaffPage from './pages/Staff'
+import { TandemMark } from './components/TandemMark'
 
 const ROLE_LABEL = { admin: 'Admin', recruiter: 'Recruiter', safety: 'Safety', viewer: 'Viewer' } as const
 
@@ -23,8 +24,9 @@ export default function App() {
     <div className="shell">
       <header className="topbar">
         <div className="brand">
-          <span className="logo" aria-hidden>✓</span>
-          <span>Onboarding</span>
+          <TandemMark className="logo" />
+          <span>Tandem</span>
+          <span className="app-name">Onboarding</span>
         </div>
         <nav>
           <NavLink to="/" end>Board</NavLink>
